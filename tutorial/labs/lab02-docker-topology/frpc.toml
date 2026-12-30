@@ -1,0 +1,12 @@
+serverAddr = "frps"
+serverPort = 20200
+
+log.to = "console"
+log.level = "info"
+
+[[proxies]]
+name = "lan-web"
+type = "tcp"
+localIP = "web"
+localPort = 20250
+remotePort = 20210

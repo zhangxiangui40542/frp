@@ -1,0 +1,4 @@
+bindPort = 20400
+
+log.to = "console"
+log.level = "info"

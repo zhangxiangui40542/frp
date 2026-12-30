@@ -1,0 +1,6 @@
+bindPort = 20300
+vhostHTTPPort = 20380
+subDomainHost = "lab.local"
+
+log.to = "console"
+log.level = "info"

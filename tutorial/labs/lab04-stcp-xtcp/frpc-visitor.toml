@@ -1,0 +1,36 @@
+serverAddr = "127.0.0.1"
+serverPort = 20400
+
+log.to = "console"
+log.level = "info"
+
+# 默认 STUN 服务器为 stun.easyvoip.com:3478，真实跨公网打洞可按需替换
+# natHoleStunServer = "stun.easyvoip.com:3478"
+
+# 1. 直接访问 stcp：本地监听 20410，流量经 frps 转发
+[[visitors]]
+name = "secret-web-visitor"
+type = "stcp"
+serverName = "secret-web"
+secretKey = "lab04-secret-key"
+bindAddr = "127.0.0.1"
+bindPort = 20410
+
+# 2. 专用于 fallback 的 stcp visitor：bindPort = -1 表示不占用本地端口，只接收其它 visitor 的转接连接
+[[visitors]]
+name = "secret-web-fallback"
+type = "stcp"
+serverName = "secret-web"
+secretKey = "lab04-secret-key"
+bindPort = -1
+
+# 3. xtcp visitor：优先尝试 P2P 打洞；500ms 内未打通则回退到 secret-web-fallback
+[[visitors]]
+name = "p2p-web-visitor"
+type = "xtcp"
+serverName = "p2p-web"
+secretKey = "lab04-p2p-key"
+bindAddr = "127.0.0.1"
+bindPort = 20411
+fallbackTo = "secret-web-fallback"
+fallbackTimeoutMs = 500

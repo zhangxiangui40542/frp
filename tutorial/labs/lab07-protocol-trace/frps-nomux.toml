@@ -1,0 +1,16 @@
+# Lab07 Round 2: frps 配置（tcpMux 关闭，用于对比连接数与心跳行为）
+# 警告：生产环境切勿设置 transport.tls.force = false！
+bindAddr = "127.0.0.1"
+bindPort = 20700
+
+auth.method = "token"
+auth.token = "lab07-token"
+
+transport.tcpMux = false
+transport.heartbeatTimeout = 90
+transport.maxPoolCount = 5
+transport.tls.force = false
+
+log.to = "console"
+log.level = "trace"
+log.disablePrintColor = true

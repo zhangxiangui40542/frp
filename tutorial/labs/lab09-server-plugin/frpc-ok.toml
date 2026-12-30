@@ -1,0 +1,14 @@
+serverAddr = "127.0.0.1"
+serverPort = 20900
+user = "alice"
+loginFailExit = true
+log.level = "info"
+log.to = "console"
+
+[[proxies]]
+name = "lab09-ok"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 20950
+remotePort = 20910
+metadatas.env = "dev"

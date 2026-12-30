@@ -1,0 +1,22 @@
+serverAddr = "127.0.0.1"
+serverPort = 20400
+
+log.to = "console"
+log.level = "info"
+
+# 默认 STUN 服务器为 stun.easyvoip.com:3478，真实跨公网打洞可按需替换
+# natHoleStunServer = "stun.easyvoip.com:3478"
+
+[[proxies]]
+name = "secret-web"
+type = "stcp"
+secretKey = "lab04-secret-key"
+localIP = "127.0.0.1"
+localPort = 20450
+
+[[proxies]]
+name = "p2p-web"
+type = "xtcp"
+secretKey = "lab04-p2p-key"
+localIP = "127.0.0.1"
+localPort = 20450

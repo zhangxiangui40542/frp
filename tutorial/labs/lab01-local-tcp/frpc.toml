@@ -1,0 +1,12 @@
+serverAddr = "127.0.0.1"
+serverPort = 20100
+
+log.to = "console"
+log.level = "info"
+
+[[proxies]]
+name = "web-http"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 20150
+remotePort = 20110

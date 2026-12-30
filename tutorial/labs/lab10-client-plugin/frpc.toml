@@ -1,0 +1,13 @@
+serverAddr = "127.0.0.1"
+serverPort = 21000
+log.level = "info"
+log.to = "console"
+
+[[proxies]]
+name = "echo-banner"
+type = "tcp"
+remotePort = 21010
+
+[proxies.plugin]
+type = "echo_banner"
+banner = "Welcome to frp lab10!"

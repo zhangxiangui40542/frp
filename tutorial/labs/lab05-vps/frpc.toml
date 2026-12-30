@@ -1,0 +1,42 @@
+# frpc 生产部署模板（内网机器端）
+# 部署前请替换 YOUR_VPS_IP、YOUR_STRONG_TOKEN、YOUR_DOMAIN 和证书路径
+
+serverAddr = "YOUR_VPS_IP"
+serverPort = 7000
+
+# 与 VPS 保持一致的强随机 token
+auth.method = "token"
+auth.token = "YOUR_STRONG_TOKEN"
+
+# frpc 默认已开启 TLS；如 VPS 配置了自签 CA 或公网域名证书，建议开启校验：
+transport.tls.enable = true
+# transport.tls.trustedCaFile = "/etc/frp/certs/ca.crt"
+# transport.tls.useSystemCa = true
+# transport.tls.serverName = "YOUR_DOMAIN"
+
+# 断线/首次启动网络未就绪时持续重试，避免 systemd 频繁重启
+loginFailExit = false
+
+log.to = "console"
+log.level = "info"
+
+# 示例 1：TCP 穿透（如 SSH 或调试端口，需在 frps allowPorts 范围内）
+[[proxies]]
+name = "home-web-tcp"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 8080
+remotePort = 6000
+
+# 示例 2：HTTPS 穿透（TLS 在内网 frpc 的 https2http 插件终结，frps 只做 SNI 透传）
+[[proxies]]
+name = "home-web-https"
+type = "https"
+customDomains = ["YOUR_DOMAIN"]
+
+[proxies.plugin]
+type = "https2http"
+localAddr = "127.0.0.1:8080"
+crtPath = "/etc/frp/certs/fullchain.pem"
+keyPath = "/etc/frp/certs/privkey.pem"
+hostHeaderRewrite = "127.0.0.1"

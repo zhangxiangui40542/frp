@@ -1,0 +1,23 @@
+[Unit]
+Description=frp client (frpc)
+Documentation=https://github.com/fatedier/frp
+After=network-online.target syslog.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 建议使用专用非 root 系统用户：
+# sudo useradd --system --no-create-home --shell /usr/sbin/nologin frp
+User=frp
+Group=frp
+NoNewPrivileges=true
+
+ExecStartPre=/usr/local/bin/frpc verify -c /etc/frp/frpc.toml
+ExecStart=/usr/local/bin/frpc -c /etc/frp/frpc.toml
+ExecReload=/usr/local/bin/frpc reload -c /etc/frp/frpc.toml
+Restart=on-failure
+RestartSec=5s
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target

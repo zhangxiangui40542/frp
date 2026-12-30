@@ -1,0 +1,13 @@
+serverAddr = "127.0.0.1"
+serverPort = 20900
+user = "alice"
+loginFailExit = false
+log.level = "info"
+log.to = "console"
+
+[[proxies]]
+name = "lab09-bad-port"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 20950
+remotePort = 6000

@@ -1,0 +1,14 @@
+serverAddr = "127.0.0.1"
+serverPort = 21200
+user = "tenant-a"
+metadatas.plan = "free"
+loginFailExit = true
+log.level = "info"
+log.to = "console"
+
+[[proxies]]
+name = "lab12-web"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 21250
+remotePort = 21210

@@ -1,0 +1,20 @@
+bindPort = 20600
+
+# Dashboard 与管理 API（admin/admin 仅限本机实验使用！）
+webServer.addr = "127.0.0.1"
+webServer.port = 20601
+webServer.user = "admin"
+webServer.password = "admin"
+
+# 推荐（v0.73.0）：独立的健康检查与 Prometheus 指标监听端口
+# 启用 metricsServer.port 会自动开启 frp_ 业务指标；/healthz 免认证，/metrics 需独立账号密码
+metricsServer.addr = "127.0.0.1"
+metricsServer.port = 20603
+metricsServer.user = "monitor"
+metricsServer.password = "monitor"
+
+# 已废弃（仅在 webServer 端口暴露 /metrics）：
+# enablePrometheus = true
+
+log.to = "console"
+log.level = "info"

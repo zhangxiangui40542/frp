@@ -1,0 +1,58 @@
+diff --git a/test/e2e/v1/plugin/echo_banner.go b/test/e2e/v1/plugin/echo_banner.go
+new file mode 100644
+index 0000000..5c5c8f9
+--- /dev/null
++++ b/test/e2e/v1/plugin/echo_banner.go
+@@ -0,0 +1,52 @@
++package plugin
++
++import (
++	"bufio"
++	"fmt"
++	"net"
++	"time"
++
++	"github.com/onsi/ginkgo/v2"
++
++	"github.com/fatedier/frp/test/e2e/framework"
++	"github.com/fatedier/frp/test/e2e/framework/consts"
++)
++
++var _ = ginkgo.Describe("[Feature: Client-Plugins]", ginkgo.Label("v1"), func() {
++	f := framework.NewDefaultFramework()
++
++	ginkgo.It("echo_banner", func() {
++		serverConf := consts.DefaultServerConfig
++		remotePort := f.AllocPort()
++		banner := "hello-e2e-banner"
++		clientConf := consts.DefaultClientConfig + fmt.Sprintf(`
++		[[proxies]]
++		name = "echo-banner"
++		type = "tcp"
++		remotePort = %d
++		[proxies.plugin]
++		type = "echo_banner"
++		banner = "%s"
++		`, remotePort, banner)
++
++		f.RunProcesses(serverConf, []string{clientConf})
++
++		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", remotePort), 5*time.Second)
++		framework.ExpectNoError(err)
++		defer conn.Close()
++		framework.ExpectNoError(conn.SetDeadline(time.Now().Add(5 * time.Second)))
++
++		reader := bufio.NewReader(conn)
++		gotBanner, err := reader.ReadString('\n')
++		framework.ExpectNoError(err)
++		framework.ExpectEqual(gotBanner, banner+"\n")
++
++		payload := consts.TestString + "\n"
++		_, err = conn.Write([]byte(payload))
++		framework.ExpectNoError(err)
++
++		gotEcho, err := reader.ReadString('\n')
++		framework.ExpectNoError(err)
++		framework.ExpectEqual(gotEcho, payload)
++	})
++})

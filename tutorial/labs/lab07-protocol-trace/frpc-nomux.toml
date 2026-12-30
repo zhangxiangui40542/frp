@@ -1,0 +1,26 @@
+# Lab07 Round 2: frpc 配置（tcpMux 关闭 + poolCount=3）
+# 警告：关闭 TLS 仅用于本机协议分析，生产环境必须保持 transport.tls.enable = true！
+serverAddr = "127.0.0.1"
+serverPort = 20701
+
+auth.method = "token"
+auth.token = "lab07-token"
+
+transport.protocol = "tcp"
+transport.wireProtocol = "v1"
+transport.tcpMux = false
+transport.heartbeatInterval = 30
+transport.heartbeatTimeout = 90
+transport.poolCount = 3
+transport.tls.enable = false
+
+log.to = "console"
+log.level = "trace"
+log.disablePrintColor = true
+
+[[proxies]]
+name = "web"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 20750
+remotePort = 20710

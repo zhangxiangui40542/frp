@@ -1,0 +1,23 @@
+bindPort = 20900
+log.level = "info"
+log.to = "console"
+
+# 启用 Dashboard API（20902），用于观测 NewProxy 注入后的 metadatas
+webServer.addr = "127.0.0.1"
+webServer.port = 20902
+webServer.user = "admin"
+webServer.password = "admin"
+
+[[httpPlugins]]
+name = "user-manager"
+addr = "127.0.0.1:20901"
+path = "/handler"
+ops = ["Login"]
+timeoutSeconds = 10
+
+[[httpPlugins]]
+name = "proxy-auditor"
+addr = "127.0.0.1:20901"
+path = "/handler"
+ops = ["NewProxy", "NewUserConn"]
+timeoutSeconds = 10

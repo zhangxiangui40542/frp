@@ -1,0 +1,12 @@
+serverAddr = "127.0.0.1"
+serverPort = 21000
+log.level = "info"
+log.to = "console"
+
+[[proxies]]
+name = "echo-banner-invalid"
+type = "tcp"
+remotePort = 21011
+
+[proxies.plugin]
+type = "echo_banner"

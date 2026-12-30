@@ -1,0 +1,252 @@
+diff --git a/pkg/config/v1/proxy_plugin.go b/pkg/config/v1/proxy_plugin.go
+index 7c63c2f..f456ebe 100644
+--- a/pkg/config/v1/proxy_plugin.go
++++ b/pkg/config/v1/proxy_plugin.go
+@@ -32,6 +32,7 @@ const (
+ 	PluginUnixDomainSocket = "unix_domain_socket"
+ 	PluginTLS2Raw          = "tls2raw"
+ 	PluginVirtualNet       = "virtual_net"
++	PluginEchoBanner       = "echo_banner"
+ )
+ 
+ var clientPluginOptionsTypeMap = map[string]reflect.Type{
+@@ -45,6 +46,7 @@ var clientPluginOptionsTypeMap = map[string]reflect.Type{
+ 	PluginUnixDomainSocket: reflect.TypeFor[UnixDomainSocketPluginOptions](),
+ 	PluginTLS2Raw:          reflect.TypeFor[TLS2RawPluginOptions](),
+ 	PluginVirtualNet:       reflect.TypeFor[VirtualNetPluginOptions](),
++	PluginEchoBanner:       reflect.TypeFor[EchoBannerPluginOptions](),
+ }
+ 
+ type ClientPluginOptions interface {
+@@ -257,3 +259,18 @@ func (o *VirtualNetPluginOptions) Clone() ClientPluginOptions {
+ 	out := *o
+ 	return &out
+ }
++
++type EchoBannerPluginOptions struct {
++	Type   string `json:"type,omitempty"`
++	Banner string `json:"banner,omitempty"`
++}
++
++func (o *EchoBannerPluginOptions) Complete() {}
++
++func (o *EchoBannerPluginOptions) Clone() ClientPluginOptions {
++	if o == nil {
++		return nil
++	}
++	out := *o
++	return &out
++}
+diff --git a/pkg/config/v1/validation/plugin.go b/pkg/config/v1/validation/plugin.go
+index 30a66d8..7fff220 100644
+--- a/pkg/config/v1/validation/plugin.go
++++ b/pkg/config/v1/validation/plugin.go
+@@ -34,6 +34,8 @@ func ValidateClientPluginOptions(c v1.ClientPluginOptions) error {
+ 		return validateUnixDomainSocketPluginOptions(v)
+ 	case *v1.TLS2RawPluginOptions:
+ 		return validateTLS2RawPluginOptions(v)
++	case *v1.EchoBannerPluginOptions:
++		return validateEchoBannerPluginOptions(v)
+ 	}
+ 	return nil
+ }
+@@ -79,3 +81,10 @@ func validateTLS2RawPluginOptions(c *v1.TLS2RawPluginOptions) error {
+ 	}
+ 	return nil
+ }
++
++func validateEchoBannerPluginOptions(c *v1.EchoBannerPluginOptions) error {
++	if c.Banner == "" {
++		return errors.New("banner is required")
++	}
++	return nil
++}
+diff --git a/pkg/config/v1/validation/plugin_test.go b/pkg/config/v1/validation/plugin_test.go
+new file mode 100644
+index 0000000..42b3072
+--- /dev/null
++++ b/pkg/config/v1/validation/plugin_test.go
+@@ -0,0 +1,31 @@
++// Copyright 2026 The frp Authors
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package validation
++
++import (
++	"testing"
++
++	"github.com/stretchr/testify/require"
++
++	v1 "github.com/fatedier/frp/pkg/config/v1"
++)
++
++func TestValidateEchoBannerPluginOptions(t *testing.T) {
++	require.ErrorContains(t, ValidateClientPluginOptions(&v1.EchoBannerPluginOptions{}), "banner is required")
++	require.NoError(t, ValidateClientPluginOptions(&v1.EchoBannerPluginOptions{
++		Type:   v1.PluginEchoBanner,
++		Banner: "hello",
++	}))
++}
+diff --git a/pkg/plugin/client/echo_banner.go b/pkg/plugin/client/echo_banner.go
+new file mode 100644
+index 0000000..2a83e5b
+--- /dev/null
++++ b/pkg/plugin/client/echo_banner.go
+@@ -0,0 +1,73 @@
++// Copyright 2026 The frp Authors
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++//go:build !frps
++
++package client
++
++import (
++	"context"
++	"io"
++
++	v1 "github.com/fatedier/frp/pkg/config/v1"
++	"github.com/fatedier/frp/pkg/util/xlog"
++)
++
++func init() {
++	Register(v1.PluginEchoBanner, NewEchoBannerPlugin)
++}
++
++type EchoBannerPlugin struct {
++	opts *v1.EchoBannerPluginOptions
++}
++
++func NewEchoBannerPlugin(_ PluginContext, options v1.ClientPluginOptions) (Plugin, error) {
++	opts := options.(*v1.EchoBannerPluginOptions)
++	return &EchoBannerPlugin{
++		opts: opts,
++	}, nil
++}
++
++func (p *EchoBannerPlugin) Handle(ctx context.Context, connInfo *ConnectionInfo) {
++	xl := xlog.FromContextSafe(ctx)
++	conn := connInfo.Conn
++	defer conn.Close()
++
++	if _, err := io.WriteString(conn, p.opts.Banner+"\n"); err != nil {
++		xl.Warnf("echo_banner write banner error: %v", err)
++		return
++	}
++
++	buf := make([]byte, 4096)
++	for {
++		n, err := conn.Read(buf)
++		if n > 0 {
++			if _, werr := conn.Write(buf[:n]); werr != nil {
++				xl.Debugf("echo_banner echo write error: %v", werr)
++				return
++			}
++		}
++		if err != nil {
++			return
++		}
++	}
++}
++
++func (p *EchoBannerPlugin) Name() string {
++	return v1.PluginEchoBanner
++}
++
++func (p *EchoBannerPlugin) Close() error {
++	return nil
++}
+diff --git a/pkg/plugin/client/echo_banner_test.go b/pkg/plugin/client/echo_banner_test.go
+new file mode 100644
+index 0000000..da07802
+--- /dev/null
++++ b/pkg/plugin/client/echo_banner_test.go
+@@ -0,0 +1,67 @@
++// Copyright 2026 The frp Authors
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++//go:build !frps
++
++package client
++
++import (
++	"bufio"
++	"context"
++	"net"
++	"testing"
++	"time"
++
++	"github.com/stretchr/testify/require"
++
++	v1 "github.com/fatedier/frp/pkg/config/v1"
++)
++
++func TestEchoBannerPlugin(t *testing.T) {
++	p, err := Create(v1.PluginEchoBanner, PluginContext{}, &v1.EchoBannerPluginOptions{
++		Type:   v1.PluginEchoBanner,
++		Banner: "welcome-test",
++	})
++	require.NoError(t, err)
++	require.Equal(t, v1.PluginEchoBanner, p.Name())
++	defer p.Close()
++
++	clientConn, serverConn := net.Pipe()
++	require.NoError(t, clientConn.SetDeadline(time.Now().Add(5*time.Second)))
++
++	done := make(chan struct{})
++	go func() {
++		defer close(done)
++		p.Handle(context.Background(), &ConnectionInfo{Conn: serverConn})
++	}()
++
++	reader := bufio.NewReader(clientConn)
++	gotBanner, err := reader.ReadString('\n')
++	require.NoError(t, err)
++	require.Equal(t, "welcome-test\n", gotBanner)
++
++	_, err = clientConn.Write([]byte("ping\n"))
++	require.NoError(t, err)
++
++	gotEcho, err := reader.ReadString('\n')
++	require.NoError(t, err)
++	require.Equal(t, "ping\n", gotEcho)
++
++	require.NoError(t, clientConn.Close())
++	select {
++	case <-done:
++	case <-time.After(2 * time.Second):
++		t.Fatal("EchoBannerPlugin.Handle did not exit after client close")
++	}
++}

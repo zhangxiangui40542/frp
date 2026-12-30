@@ -1,0 +1,37 @@
+serverAddr = "127.0.0.1"
+serverPort = 20300
+
+log.to = "console"
+log.level = "info"
+
+[[proxies]]
+name = "web-main"
+type = "http"
+localIP = "127.0.0.1"
+localPort = 20350
+customDomains = ["app.example.test"]
+
+[[proxies]]
+name = "web-secret"
+type = "http"
+localIP = "127.0.0.1"
+localPort = 20351
+customDomains = ["app.example.test"]
+locations = ["/secret"]
+httpUser = "admin"
+httpPassword = "secret"
+
+[[proxies]]
+name = "web-docs"
+type = "http"
+localIP = "127.0.0.1"
+localPort = 20352
+subdomain = "docs"
+
+[[proxies]]
+name = "web-rewrite"
+type = "http"
+localIP = "127.0.0.1"
+localPort = 20353
+customDomains = ["rewrite.example.test"]
+hostHeaderRewrite = "internal.service.local"

@@ -1,0 +1,49 @@
+name: frp-lab05
+
+services:
+  frps:
+    image: alpine:3.20
+    command: ["/usr/local/bin/frps", "-c", "/etc/frp/frps.toml"]
+    volumes:
+      - ../../../bin/frps:/usr/local/bin/frps:ro
+      - ./.run/frps.toml:/etc/frp/frps.toml:ro
+    ports:
+      - "127.0.0.1:20510:20510"
+      - "127.0.0.1:20543:20543"
+    networks:
+      - public
+
+  home-web:
+    image: alpine:3.20
+    command: ["nc", "-lk", "-p", "20550", "-e", "/srv/web-respond.sh"]
+    volumes:
+      - ./web-respond.sh:/srv/web-respond.sh:ro
+    networks:
+      - lan
+
+  frpc:
+    image: alpine:3.20
+    command: ["/usr/local/bin/frpc", "-c", "/etc/frp/frpc.toml"]
+    volumes:
+      - ../../../bin/frpc:/usr/local/bin/frpc:ro
+      - ./.run/frpc.toml:/etc/frp/frpc.toml:ro
+      - ./.run/certs:/etc/frp/certs:ro
+    depends_on:
+      - frps
+      - home-web
+    networks:
+      - lan
+      - public
+
+  visitor:
+    image: alpine:3.20
+    command: ["sleep", "infinity"]
+    depends_on:
+      - frps
+    networks:
+      - public
+
+networks:
+  public:
+  lan:
+    internal: true

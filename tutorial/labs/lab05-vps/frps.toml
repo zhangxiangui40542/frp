@@ -1,0 +1,37 @@
+# frps 生产部署模板（VPS 端）
+# 生成强随机 token：openssl rand -hex 16
+# 部署前请替换 YOUR_STRONG_TOKEN、YOUR_DASHBOARD_PASSWORD
+
+bindAddr = "0.0.0.0"
+bindPort = 7000
+
+# 仅允许 TLS 加密的客户端连接（frpc 默认已启用 TLS）
+transport.tls.force = true
+
+# 如需双向 TLS 或固定服务端证书，取消注释并填入真实路径：
+# transport.tls.certFile = "/etc/frp/certs/server.crt"
+# transport.tls.keyFile = "/etc/frp/certs/server.key"
+# transport.tls.trustedCaFile = "/etc/frp/certs/ca.crt"
+
+# 鉴权方式：token（生产环境也可使用 auth.tokenSource.type = "file"）
+auth.method = "token"
+auth.token = "YOUR_STRONG_TOKEN"
+
+# 限制客户端可申请的公网 TCP/UDP 端口范围，避免任意开端口
+allowPorts = [
+  { start = 6000, end = 6010 }
+]
+maxPortsPerClient = 5
+
+# HTTPS 虚拟主机端口（配合 frpc 的 type = "https" + https2http 插件）
+# 若使用非 root 用户监听 443，需在 systemd 中配置 CAP_NET_BIND_SERVICE
+vhostHTTPSPort = 443
+
+# Dashboard 仅监听本机回环地址，通过 ssh -L 7500:127.0.0.1:7500 user@YOUR_VPS_IP 访问
+webServer.addr = "127.0.0.1"
+webServer.port = 7500
+webServer.user = "admin"
+webServer.password = "YOUR_DASHBOARD_PASSWORD"
+
+log.to = "console"
+log.level = "info"

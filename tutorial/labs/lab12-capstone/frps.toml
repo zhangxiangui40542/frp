@@ -1,0 +1,15 @@
+bindPort = 21200
+log.level = "info"
+log.to = "console"
+
+webServer.addr = "127.0.0.1"
+webServer.port = 21202
+webServer.user = "admin"
+webServer.password = "admin"
+
+[[httpPlugins]]
+name = "quota-starter"
+addr = "127.0.0.1:21201"
+path = "/handler"
+ops = ["Login", "NewProxy", "CloseProxy", "NewUserConn"]
+timeoutSeconds = 10

@@ -1,0 +1,16 @@
+# Lab07: frps 配置（tcpMux 开启，关闭强制 TLS 仅用于本机抓包学习）
+# 警告：生产环境切勿设置 transport.tls.force = false 与明文传输！
+bindAddr = "127.0.0.1"
+bindPort = 20700
+
+auth.method = "token"
+auth.token = "lab07-token"
+
+transport.tcpMux = true
+transport.tcpMuxKeepaliveInterval = 30
+transport.maxPoolCount = 5
+transport.tls.force = false
+
+log.to = "console"
+log.level = "trace"
+log.disablePrintColor = true

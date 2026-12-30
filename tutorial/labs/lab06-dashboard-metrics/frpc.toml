@@ -1,0 +1,30 @@
+serverAddr = "127.0.0.1"
+serverPort = 20600
+
+# frpc admin UI / API（支持 frpc status、frpc reload、frpc stop）
+# admin/admin 仅限本机实验使用！
+webServer.addr = "127.0.0.1"
+webServer.port = 20602
+webServer.user = "admin"
+webServer.password = "admin"
+
+log.to = "console"
+log.level = "info"
+
+[[proxies]]
+name = "web-main"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 20650
+remotePort = 20610
+
+[[proxies]]
+name = "static-files"
+type = "tcp"
+remotePort = 20611
+[proxies.plugin]
+type = "static_file"
+localPath = "./.run/files"
+stripPrefix = "files"
+httpUser = "demo"
+httpPassword = "demo"
